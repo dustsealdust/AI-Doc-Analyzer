@@ -6,6 +6,16 @@
 
 启动：
     streamlit run app.py
+
+阅读顺序 = 本文件的书写顺序（Streamlit 是自上而下执行的）：
+    1. 常量           版本、默认端点、SYSTEM_PROMPT
+    2. 工具函数       .env 读取、Secrets 优先级、密钥校验
+    3. run_llm()      ⭐ 唯一调大模型的地方
+    4. 页面渲染       CSS / 页头 / 侧边栏
+    5. merge_uploaded()  ⭐ 逐个解析 + 合并（坏文件不拖垮整批）
+    6. 结果展示       指标卡 + 三个标签页 + 下载
+
+真正的业务逻辑在 core.py，这里只负责「串流程 + 画界面」。
 """
 import json
 import os
