@@ -1,8 +1,3 @@
-# -*- coding: utf-8 -*-
-"""Word 抽取器：优先抽表格；没有表格就退化成「键：值」段落解析。
-
-source 支持本地路径或上传的内存文件（bytes / BytesIO）。
-"""
 import re
 
 import docx
@@ -28,7 +23,6 @@ def _extract_tables(document, name) -> list:
 
 
 def _extract_paragraphs(document, name) -> list:
-    """退化模式：连续几行「姓名：张三」这样的键值对，凑成一条记录。"""
     records, current = [], {}
     for para in document.paragraphs:
         m = _KV.match(para.text)

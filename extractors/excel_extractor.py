@@ -1,8 +1,3 @@
-# -*- coding: utf-8 -*-
-"""Excel 抽取器：遍历所有 Sheet，自动定位表头行，每行一条记录。
-
-source 既可以是本地路径，也可以是 Streamlit 上传的内存文件（bytes / BytesIO）。
-"""
 import openpyxl
 
 from .base import guess_name, open_stream, rows_to_records
