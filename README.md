@@ -43,9 +43,10 @@ data-merge/
 
 首次运行：`pip install -r requirements.txt` → 双击 `启动.vbs` → 浏览器打开 `localhost:8501`。
 `.env` 已在 `.gitignore` 里，打包分发时记得先清空里面的密钥。
+**可直接双击网页链接打开 https://ai-doc-analyzer-ngckm9dzdcpy8sbdsnpaqm.streamlit.app/ **
 
 ## 用 Web 界面（推荐）
-
+ 
 **双击 [`启动.vbs`](启动.vbs) 即可**：无黑框启动，自动打开浏览器；用完双击 [`停止.vbs`](停止.vbs) 关闭。
 
 **关掉浏览器后会自动退出**：启动器会顺带拉起 `idle_guard.py`，它盯着 8501 端口的连接，
