@@ -16,6 +16,7 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import config
+import ui
 from core import build_conflict_markdown, build_payload, build_store, extract_file
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -23,11 +24,13 @@ DOTENV = BASE_DIR / ".env"
 
 DEVELOPER_EMAIL = "chen2604329@qq.com"
 APP_NAME = "多源文件数据合并助手"
-APP_VERSION = "v1.0.1"
+APP_VERSION = "v1.0.2"
 COPYRIGHT = f"© 2026 {APP_NAME} · 保留所有权利"
+SUBTITLE = "Excel / Word / PDF 跨源数据按主键合并为统一实体，并调用大模型生成结构化分析报告。"
 
-DEFAULT_BASE_URL = "https://maas.qianwenaiapi.com/compatible-mode/v1"
-DEFAULT_MODEL = "deepseek-v4.1-flash-1017"
+# 默认走标准 OpenAI 兼容端点；换服务商时填 OPENAI_BASE_URL / OPENAI_MODEL 覆盖即可
+DEFAULT_BASE_URL = "https://api.deepseek.com/v1"
+DEFAULT_MODEL = "deepseek-chat"
 
 SYSTEM_PROMPT = """
 你是一个专业的企业数据分析员。
@@ -99,65 +102,9 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-st.markdown(
-    """
-    <style>
-      .block-container {padding-top: 1.8rem; padding-bottom: 1rem; max-width: 1180px;}
-      #MainMenu, footer {visibility: hidden;}
-      [data-testid="stToolbar"], [data-testid="stDecoration"] {display: none;}
-
-      .app-header {
-        padding: 26px 30px;
-        border-radius: 14px;
-        background: linear-gradient(120deg, #0f172a 0%, #1d4ed8 100%);
-        color: #ffffff;
-        margin-bottom: 18px;
-      }
-      .app-header .title {font-size: 26px; font-weight: 700; letter-spacing: .5px;}
-      .app-header .subtitle {font-size: 13.5px; opacity: .82; margin-top: 8px; line-height: 1.7;}
-      .app-header .tag {
-        display: inline-block; margin-top: 14px; padding: 3px 10px;
-        font-size: 12px; border-radius: 999px;
-        background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22);
-      }
-
-      .section-title {
-        font-size: 15px; font-weight: 600; color: #0f172a;
-        margin: 6px 0 10px 0; padding-left: 9px; border-left: 3px solid #1d4ed8;
-      }
-
-      div[data-testid="stMetric"] {
-        background: #f8fafc; border: 1px solid #e6eaf2;
-        border-radius: 10px; padding: 12px 14px;
-      }
-      div[data-testid="stMetricValue"] {font-size: 22px;}
-
-      .app-footer {
-        margin-top: 26px; padding-top: 14px; border-top: 1px solid #e6eaf2;
-        font-size: 12.5px; color: #6b7280; line-height: 1.9;
-      }
-      .app-footer strong {color: #374151;}
-      .stButton > button {border-radius: 8px;}
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
-
-st.markdown(
-    f"""
-    <div class="app-header">
-      <div class="title">{APP_NAME}</div>
-      <div class="subtitle">
-        Excel / Word / PDF 跨源数据按主键合并为统一实体，并调用大模型生成结构化分析报告。
-      </div>
-      <div class="tag">当前主键：{'、'.join(config.PRIMARY_KEY_FIELDS)}</div>
-      <div class="tag">支持格式：.xlsx / .xlsm / .docx / .pdf</div>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
-
 load_dotenv(DOTENV)
+ui.inject_css()
+ui.header(APP_NAME, config.PRIMARY_KEY_FIELDS, SUBTITLE)
 
 # ---------------- 侧边栏：模型配置 + 关于 ----------------
 with st.sidebar:
@@ -196,22 +143,10 @@ with st.sidebar:
                 st.error(f"连接失败：{exc}")
 
     st.divider()
-
-    st.subheader("关于")
-    st.markdown(
-        f"""
-        <div style="font-size:13px;line-height:2;color:#374151;">
-          <div><strong>开发者</strong>：{DEVELOPER_EMAIL}</div>
-          <div><strong>版本</strong>：{APP_VERSION}</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-    st.caption("本工具为原创软件，受著作权法保护。未经许可，禁止复制、二次分发或商业使用。")
-    st.caption(COPYRIGHT)
+    ui.about(DEVELOPER_EMAIL, APP_VERSION, COPYRIGHT)
 
 # ---------------- 主界面：上传 ----------------
-st.markdown('<div class="section-title">文件上传</div>', unsafe_allow_html=True)
+ui.section("文件上传")
 
 with st.container(border=True):
     uploaded = st.file_uploader(
@@ -238,7 +173,24 @@ if col_clear.button("清空结果", use_container_width=True):
     for key in ("payload", "report", "errors"):
         st.session_state.pop(key, None)
 
-# ---------------- 执行 ----------------
+
+# ---------------- 流程：解析 → 合并 → 分析 ----------------
+def merge_uploaded(files, errors: list) -> dict:
+    """逐个解析（坏文件不拖垮整批），再合并成实体。"""
+    records = []
+    progress = st.progress(0.0, text="正在解析文件……")
+    for index, file in enumerate(files, start=1):
+        try:
+            records.extend(extract_file(file.name, file.getvalue()))
+        except Exception as exc:
+            errors.append(f"{file.name}：{exc}")
+        progress.progress(index / len(files), text=f"已解析 {index}/{len(files)} 个文件")
+    progress.empty()
+
+    store = build_store(records)
+    return build_payload(records, store)
+
+
 if run_clicked:
     if not uploaded:
         st.warning("请先上传至少一个文件")
@@ -246,19 +198,8 @@ if run_clicked:
         st.error("请先配置有效的 API Key")
         st.stop()
     else:
-        errors, records = [], []
-        progress = st.progress(0.0, text="正在解析文件……")
-        for index, file in enumerate(uploaded, start=1):
-            try:
-                records.extend(extract_file(file.name, file.getvalue()))
-            except Exception as exc:
-                errors.append(f"{file.name}：{exc}")
-            progress.progress(index / len(uploaded),
-                              text=f"已解析 {index}/{len(uploaded)} 个文件")
-        progress.empty()
-
-        store = build_store(records)
-        payload = build_payload(records, store)
+        errors = []
+        payload = merge_uploaded(uploaded, errors)
 
         report = ""
         try:
@@ -268,9 +209,7 @@ if run_clicked:
         except Exception as exc:
             errors.append(f"AI 分析失败：{exc}")
 
-        st.session_state["payload"] = payload
-        st.session_state["report"] = report
-        st.session_state["errors"] = errors
+        st.session_state.update(payload=payload, report=report, errors=errors)
 
 for message in st.session_state.get("errors") or []:
     st.error(message)
@@ -323,15 +262,7 @@ if payload:
         else:
             st.info("暂无 AI 报告。配置 API Key 后重新点击「开始合并并分析」。")
 else:
-    st.info("上传文件后点击「开始合并并分析」。首次使用可先运行 `python make_sample.py` 生成测试数据。")
+    st.info("上传文件后点击「开始合并并分析」。支持 .xlsx / .xlsm / .docx / .pdf，多个文件会按主键自动合并。")
 
 # ---------------- 页脚 ----------------
-st.markdown(
-    f"""
-    <div class="app-footer">
-      <div><strong>{APP_NAME}</strong> {APP_VERSION} · 开发者 <strong>{DEVELOPER_EMAIL}</strong></div>
-      <div>{COPYRIGHT}。本软件为原创作品，未经开发者书面许可，不得复制、修改、二次分发或用于商业用途。</div>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
+ui.footer(APP_NAME, APP_VERSION, DEVELOPER_EMAIL, COPYRIGHT)

@@ -22,8 +22,8 @@ def main():
 
     # 1. 读取配置（.env / 系统环境变量都行）
     api_key = os.getenv("OPENAI_API_KEY")
-    base_url = os.getenv("OPENAI_BASE_URL", "https://maas.qianwenaiapi.com/compatible-mode/v1")
-    model_name = os.getenv("OPENAI_MODEL", "deepseek-v4.1-flash-1017")
+    base_url = os.getenv("OPENAI_BASE_URL", "https://api.deepseek.com/v1")
+    model_name = os.getenv("OPENAI_MODEL", "deepseek-chat")
 
     if not api_key:
         print("❌ 错误: 未找到 OPENAI_API_KEY，请在 .env 或系统环境变量里配置！")

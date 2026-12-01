@@ -52,8 +52,6 @@ core.build_payload(store)                      ← dict：summary / entities / u
 | `ai_agent.py` | 命令行版 AI 分析（读 output/merged.json） | 改 Prompt |
 | `idle_guard.py` | 浏览器全关后自动关服务（端口监视） | 改宽限时长/退出策略 |
 | `启动.vbs` / `停止.vbs` | 无黑框启动/关闭（Windows） | 改端口、改解释器路径 |
-| `make_sample.py` / `generate_demo.py` | 生成 CLI 样例 / 演示数据 | 换演示内容 |
-| `demo/` | 演示数据 01-04 + 演示脚本 | 录视频、答辩 |
 
 ---
 
@@ -130,16 +128,14 @@ streamlit run app.py --server.headless true --server.port 8501 --server.address 
 ## 9. 怎么快速自测（改完先跑这个）
 
 ```bash
-python generate_demo.py        # 重建演示数据（4 个文件 / 17 条 / 9 实体 / 1 冲突）
 python merge.py                # CLI 全链路：input/ → output/
 streamlit run app.py           # Web 全链路：上传 → 合并 → AI → 下载
 ```
 
 判据（改坏了对照这里）：
 
-- `demo/` 4 个文件 → **17 条记录 / 9 个实体 / 1 处冲突（李四·手机号）**
-- 张三应来自 **4 个来源**（4 个文件都有他）
-- `input/` 3 个样例 → 12 条 / 7 个实体 / 1 处冲突
+- 两文件冒烟（xlsx 3 条 + docx 2 条）→ **5 条记录 / 2 个实体 / 1 处冲突（李四·手机号）**
+- 张三应来自 **3 个来源**（两张表 + 一个 Word 表）
 
 改抽取逻辑后，重点回归这 7 种脏数据（曾写脚本验证过，脚本已清理，改动时可临时重写）：
 多 Sheet、表头上方有大标题、空行+合计行、纯段落 Word、跨页重复表头 PDF、无主键文件、无文字层扫描件。
@@ -152,3 +148,4 @@ streamlit run app.py           # Web 全链路：上传 → 合并 → AI → �
 | --- | --- | --- |
 | 2026-10-31 | v1.0.0 | MVP：三格式抽取、实体合并、冲突报告、Streamlit 界面、AI 分析、CLI 流程、演示数据、启动器与自动退出、依赖与跨平台校验 |
 | 2026-10-31 | v1.0.1 | 密钥校验修复：`is_valid_key()` 严格判定（空/短/非 sk- 一律无效），侧边栏黄条提示，点开始分析时 `st.stop()` 拦截；密钥支持 `st.secrets`（云端）→ 环境变量（本地）→ 界面输入 的优先级 |
+| 2026-12-01 | v1.0.2 | 结构精简：`rows_to_records()` 统一三种格式的表格转记录（去掉 Excel/Word/PDF 各抄一遍的循环）；新增 `ui.py` 承载 CSS/页头/署名/页脚，`app.py` 只留流程；PDF 依赖改延迟导入（缺 PyMuPDF 时 Excel/Word 照常可用）；默认端点改为标准 `api.deepseek.com/v1` + `deepseek-chat`，换服务商走环境变量/Secrets；清理已删样例脚本的残留引用 |

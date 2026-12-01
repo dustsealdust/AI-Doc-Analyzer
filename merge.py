@@ -2,9 +2,8 @@
 """命令行入口：抽取 input/ 下的文件 → 合并 → 输出 JSON / Excel / 冲突报告。
 
 用法（在 D:\\ai\\data-merge 下）：
-    python make_sample.py     # 生成测试数据（input/ 为空时 merge.py 会自动调用）
-    python merge.py           # 抽取 + 合并 + 输出
-    python merge.py --rebuild-sample   # 强制重新生成测试数据再合并
+    把要处理的文件放进 input/，然后
+    python merge.py           # 抽取 + 合并 + 输出到 output/
 """
 import json
 import sys
@@ -20,7 +19,6 @@ from core import (
     build_payload,
     build_store,
     extract_file,
-    normalize_records,
 )
 
 # Windows 控制台默认 GBK，直接 print emoji/ 生僻字会崩，这里兜一下
@@ -31,12 +29,11 @@ for _stream in (sys.stdout, sys.stderr):
         pass
 
 
-def ensure_sample_if_empty():
+def warn_if_empty():
+    """input/ 空着就直接提示，不再偷偷生成样例（样例脚本已移除）。"""
     if any(config.INPUT_DIR.glob("*")):
         return
-    print("input/ 是空的，先自动生成测试数据……")
-    import make_sample
-    make_sample.main()
+    print("⚠ input/ 是空的，请把 .xlsx / .docx / .pdf 放进去再运行。")
     print()
 
 
@@ -45,7 +42,7 @@ def load_records() -> list:
     files = sorted(p for p in config.INPUT_DIR.iterdir()
                    if p.is_file() and p.suffix.lower() in EXTRACTORS)
     if not files:
-        print("⚠ input/ 里没有可处理的文件")
+        return records
     for path in files:
         print(f"📄 抽取 {path.name} ……", end=" ")
         got = extract_file(path.name, path)
@@ -89,13 +86,9 @@ def write_excel(payload: dict, path: Path):
 
 # ---------------------------------------------------------------- 入口
 def main():
-    if "--rebuild-sample" in sys.argv:
-        import make_sample
-        make_sample.main()
-
     for directory in (config.INPUT_DIR, config.OUTPUT_DIR, config.EXTRACTOR_DIR):
         directory.mkdir(parents=True, exist_ok=True)
-    ensure_sample_if_empty()
+    warn_if_empty()
 
     records = load_records()
     store = build_store(records)

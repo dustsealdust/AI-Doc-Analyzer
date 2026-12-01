@@ -1,6 +1,6 @@
 # 多源文件数据合并助手 · data-merge
 
-> **开发者**：chen2604329@qq.com ｜ **版本**：v1.0.1
+> **开发者**：chen2604329@qq.com ｜ **版本**：v1.0.2
 > © 2026 版权所有，保留一切权利。未经书面许可，禁止复制、二次分发或商业使用。详见 [COPYRIGHT.md](COPYRIGHT.md)。
 >
 > **要改代码先看 [DEVLOG.md](DEVLOG.md)**：架构、各文件职责、设计决策、踩过的坑、已知限制和 TODO 都在里面，不用从头读代码。
@@ -14,21 +14,19 @@
 
 ```
 data-merge/
-├── app.py             # Streamlit Web 界面（上传 → 合并 → AI 分析 → 下载报告）
+├── app.py             # Streamlit 界面：只管流程（上传 → 合并 → AI 分析 → 下载）
+├── ui.py              # 展示层：CSS、页头、侧边栏署名、页脚
 ├── core.py            # 合并核心（CLI 和 Web 共用）：Entity / EntityStore / 抽取调度
 ├── merge.py           # 命令行入口：读 input/ → 合并 → 输出 output/
 ├── ai_agent.py        # 命令行版 AI 分析（读 output/merged.json）
 ├── config.py          # 主键、字段别名、OCR 开关
 ├── idle_guard.py      # 浏览器全关后自动关掉服务（不叫 watchdog，避免撞 Streamlit 的依赖包名）
 ├── extractors/        # 各格式抽取器（支持本地路径或内存 bytes）
-├── demo/              # 演示数据：01-04 四个文件 + 演示脚本.md
-├── input/             # CLI 输入目录（空时自动生成样例）
+├── input/             # CLI 输入目录（放进去的文件才会被处理）
 ├── output/            # CLI 输出目录
 ├── 启动.vbs           # 双击：无黑框启动 Web 界面
 ├── 停止.vbs           # 双击：立即关闭
 ├── run_app.bat        # 控制台版启动（能看日志，调试用）
-├── make_sample.py     # 生成 CLI 样例数据
-├── generate_demo.py   # 重新生成 demo/ 演示数据
 ├── .env               # API Key / Base URL / Model（已 gitignore）
 ├── COPYRIGHT.md       # 版权声明与免责声明
 └── requirements.txt
@@ -69,9 +67,7 @@ streamlit run app.py      # 或双击 run_app.bat
 ## 用命令行
 
 ```bash
-python make_sample.py              # 生成测试数据
-python merge.py                    # 合并 input/ → output/
-python merge.py --rebuild-sample   # 重生成测试数据再合并
+python merge.py                    # 合并 input/ → output/（三个文件：json / xlsx / md）
 python ai_agent.py                 # 调模型分析 output/merged.json
 ```
 
