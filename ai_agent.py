@@ -6,7 +6,6 @@ from openai import OpenAI
 
 
 def load_dotenv(path: Path) -> None:
-    """极简 .env 读取：KEY=VALUE，忽略注释和空行，不覆盖已有环境变量。"""
     if not path.exists():
         return
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -20,7 +19,6 @@ def load_dotenv(path: Path) -> None:
 def main():
     load_dotenv(Path(__file__).resolve().parent / ".env")
 
-    # 1. 读取配置（.env / 系统环境变量都行）
     api_key = os.getenv("OPENAI_API_KEY")
     base_url = os.getenv("OPENAI_BASE_URL", "https://api.deepseek.com/v1")
     model_name = os.getenv("OPENAI_MODEL", "deepseek-chat")
@@ -29,10 +27,8 @@ def main():
         print("❌ 错误: 未找到 OPENAI_API_KEY，请在 .env 或系统环境变量里配置！")
         return
 
-    # 初始化 OpenAI 客户端（兼容 DeepSeek / 通义 MaaS 等）
     client = OpenAI(api_key=api_key, base_url=base_url)
 
-    # 2. 读取合并好的数据
     json_path = Path(__file__).resolve().parent / "output" / "merged.json"
     if not json_path.exists():
         print(f"❌ 错误: 找不到文件 {json_path}，请先运行 merge.py 生成数据！")
@@ -41,7 +37,6 @@ def main():
     merged_data = json.loads(json_path.read_text(encoding="utf-8"))
     data_str = json.dumps(merged_data, ensure_ascii=False, indent=2)
 
-    # 3. 构造 Prompt
     system_prompt = """
     你是一个专业的企业数据分析员。
     请阅读我提供的 JSON 数据，并完成以下任务：
@@ -56,7 +51,6 @@ def main():
     print(f"   base_url = {base_url}")
     print(f"   key = {api_key[:8]}…（已从 .env 读取）")
 
-    # 4. 调用 API
     try:
         response = client.chat.completions.create(
             model=model_name,
@@ -69,7 +63,6 @@ def main():
         )
         ai_reply = response.choices[0].message.content
 
-        # 5. 输出并保存
         print("\n" + "=" * 40)
         print("🤖 AI 分析报告：\n")
         print(ai_reply)

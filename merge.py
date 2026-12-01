@@ -1,10 +1,3 @@
-# -*- coding: utf-8 -*-
-"""命令行入口：抽取 input/ 下的文件 → 合并 → 输出 JSON / Excel / 冲突报告。
-
-用法（在 D:\\ai\\data-merge 下）：
-    把要处理的文件放进 input/，然后
-    python merge.py           # 抽取 + 合并 + 输出到 output/
-"""
 import json
 import sys
 from pathlib import Path
@@ -21,7 +14,6 @@ from core import (
     extract_file,
 )
 
-# Windows 控制台默认 GBK，直接 print emoji/ 生僻字会崩，这里兜一下
 for _stream in (sys.stdout, sys.stderr):
     try:
         _stream.reconfigure(encoding="utf-8", errors="replace")
@@ -30,7 +22,6 @@ for _stream in (sys.stdout, sys.stderr):
 
 
 def warn_if_empty():
-    """input/ 空着就直接提示，不再偷偷生成样例（样例脚本已移除）。"""
     if any(config.INPUT_DIR.glob("*")):
         return
     print("⚠ input/ 是空的，请把 .xlsx / .docx / .pdf 放进去再运行。")
@@ -51,7 +42,6 @@ def load_records() -> list:
     return records
 
 
-# ---------------------------------------------------------------- 输出
 def write_json(payload: dict, path: Path):
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -84,7 +74,6 @@ def write_excel(payload: dict, path: Path):
     wb.save(str(path))
 
 
-# ---------------------------------------------------------------- 入口
 def main():
     for directory in (config.INPUT_DIR, config.OUTPUT_DIR, config.EXTRACTOR_DIR):
         directory.mkdir(parents=True, exist_ok=True)

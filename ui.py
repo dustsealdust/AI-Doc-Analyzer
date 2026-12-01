@@ -1,8 +1,3 @@
-# -*- coding: utf-8 -*-
-"""展示层：CSS、页头、章节标题、侧边栏「关于」、页脚。
-
-只放排版，不放业务逻辑——app.py 里剩下的应该全是流程。
-"""
 import streamlit as st
 
 CSS = """
@@ -68,7 +63,6 @@ def section(title: str) -> None:
 
 
 def about(email: str, version: str, copyright_text: str) -> None:
-    """侧边栏底部的署名区。"""
     st.subheader("关于")
     st.markdown(
         f"""

@@ -1,12 +1,3 @@
-# -*- coding: utf-8 -*-
-# 多源文件数据合并助手
-# 开发者：chen2604329@qq.com
-# © 2026 版权所有，保留一切权利。未经书面许可，不得用于商业用途或二次分发。
-"""Streamlit Web 界面：上传文件 → 内存合并 → AI 分析 → 下载报告。
-
-启动：
-    streamlit run app.py
-"""
 import json
 import os
 import sys
@@ -28,7 +19,6 @@ APP_VERSION = "v1.0.2"
 COPYRIGHT = f"© 2026 {APP_NAME} · 保留所有权利"
 SUBTITLE = "Excel / Word / PDF 跨源数据按主键合并为统一实体，并调用大模型生成结构化分析报告。"
 
-# 默认走标准 OpenAI 兼容端点；换服务商时填 OPENAI_BASE_URL / OPENAI_MODEL 覆盖即可
 DEFAULT_BASE_URL = "https://api.deepseek.com/v1"
 DEFAULT_MODEL = "deepseek-chat"
 
@@ -41,9 +31,7 @@ SYSTEM_PROMPT = """
 """
 
 
-# ---------------------------------------------------------------- 工具函数
 def load_dotenv(path: Path) -> None:
-    """极简 .env 读取：KEY=VALUE，忽略注释，不覆盖已有环境变量。"""
     if not path.exists():
         return
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -55,25 +43,22 @@ def load_dotenv(path: Path) -> None:
 
 
 def secret_or_env(name: str, default: str = "") -> str:
-    """优先读 Streamlit Cloud 的 Secrets，其次环境变量（.env 也走环境变量）。"""
     try:
         if name in st.secrets:
             value = str(st.secrets[name]).strip()
             if value:
                 return value
     except Exception:
-        pass  # 本地没有 secrets.toml 时会抛异常，忽略即可
+        pass
     return (os.getenv(name) or default).strip()
 
 
 def is_valid_key(key: str) -> bool:
-    """严格校验：非空、长度 >= 20、且以 sk- 开头。占位符一律不算。"""
     key = (key or "").strip()
     return len(key) >= 20 and key.startswith("sk-")
 
 
 def resolve_api_key(typed: str) -> str:
-    """界面输入优先，其次 Secrets / 环境变量。"""
     return (typed or "").strip() or secret_or_env("OPENAI_API_KEY")
 
 
@@ -94,7 +79,6 @@ def run_llm(api_key: str, base_url: str, model: str, payload: dict) -> str:
     return response.choices[0].message.content
 
 
-# ---------------------------------------------------------------- 页面设置
 st.set_page_config(
     page_title=APP_NAME,
     page_icon="▦",
@@ -106,7 +90,6 @@ load_dotenv(DOTENV)
 ui.inject_css()
 ui.header(APP_NAME, config.PRIMARY_KEY_FIELDS, SUBTITLE)
 
-# ---------------- 侧边栏：模型配置 + 关于 ----------------
 with st.sidebar:
     st.subheader("模型配置")
     st.caption("留空则读取项目根目录 `.env` 中的配置")
@@ -145,7 +128,6 @@ with st.sidebar:
     st.divider()
     ui.about(DEVELOPER_EMAIL, APP_VERSION, COPYRIGHT)
 
-# ---------------- 主界面：上传 ----------------
 ui.section("文件上传")
 
 with st.container(border=True):
@@ -174,9 +156,7 @@ if col_clear.button("清空结果", use_container_width=True):
         st.session_state.pop(key, None)
 
 
-# ---------------- 流程：解析 → 合并 → 分析 ----------------
 def merge_uploaded(files, errors: list) -> dict:
-    """逐个解析（坏文件不拖垮整批），再合并成实体。"""
     records = []
     progress = st.progress(0.0, text="正在解析文件……")
     for index, file in enumerate(files, start=1):
@@ -217,7 +197,6 @@ for message in st.session_state.get("errors") or []:
 payload = st.session_state.get("payload")
 report = st.session_state.get("report", "")
 
-# ---------------- 结果展示 ----------------
 if payload:
     stats = payload["summary"]
     left, middle, right, last = st.columns(4)
@@ -264,5 +243,4 @@ if payload:
 else:
     st.info("上传文件后点击「开始合并并分析」。支持 .xlsx / .xlsm / .docx / .pdf，多个文件会按主键自动合并。")
 
-# ---------------- 页脚 ----------------
 ui.footer(APP_NAME, APP_VERSION, DEVELOPER_EMAIL, COPYRIGHT)

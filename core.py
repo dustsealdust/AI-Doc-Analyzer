@@ -1,8 +1,3 @@
-# -*- coding: utf-8 -*-
-"""合并核心：文件 → 记录 → 传入内存实体 → 可序列化结果。
-
-CLI（merge.py）和 Web 界面（app.py）共用这一份逻辑，避免两边行为不一致。
-"""
 from pathlib import Path
 
 import config
@@ -17,19 +12,16 @@ EXTRACTORS = {
 }
 
 
-# ---------------------------------------------------------------- 内存实体
 class Entity:
-    """一个实体 = 你要的那块「结构体内存」。字段随挂载持续增长。"""
 
     def __init__(self, key_field: str, key_value: str):
         self.key_field = key_field
         self.key_value = key_value
         self.data = {key_field: key_value}
-        self.sources = []                 # 这条实体来自哪些文件
-        self.conflicts = {}               # 字段 -> [{value, source}, ...]
+        self.sources = []
+        self.conflicts = {}
 
     def attach(self, record: Record):
-        """挂载一条外部记录：新字段直接补上，老字段冲突则登记不覆盖。"""
         source_label = f"{record.source} · {record.location}"
         self.sources.append(source_label)
         for field_name, value in record.data.items():
@@ -46,7 +38,6 @@ class Entity:
             if self.data[field_name] == value:
                 continue
 
-            # 冲突：保留第一个值，其余登记到报告里等你裁决
             bucket = self.conflicts.setdefault(
                 field_name,
                 [{"value": self.data[field_name], "source": self.sources[0]}],
@@ -68,14 +59,12 @@ class Entity:
 
 
 class EntityStore:
-    """主键值 -> Entity 的字典。扩展多主键时只需要动 resolve_key。"""
 
     def __init__(self):
         self.entities: dict[str, Entity] = {}
         self.unmatched: list[Record] = []
 
     def resolve_key(self, record: Record):
-        """按 config.PRIMARY_KEY_FIELDS 的顺序找第一个能用的主键。"""
         for field_name in config.PRIMARY_KEY_FIELDS:
             value = clean_value(record.data.get(field_name, ""))
             if value:
@@ -85,20 +74,17 @@ class EntityStore:
     def mount(self, record: Record):
         key_field, key_value = self.resolve_key(record)
         if key_value is None:
-            self.unmatched.append(record)   # 没有主键，先搁置，不丢数据
+            self.unmatched.append(record)
             return
 
         entity = self.entities.get(key_value)
         if entity is None:
-            # 第一次见到这个主键 → 分配「结构体内存」
             entity = Entity(key_field, key_value)
             self.entities[key_value] = entity
         entity.attach(record)
 
 
-# ---------------------------------------------------------------- 抽取
 def normalize_records(records: list[Record]) -> list[Record]:
-    """把键名统一成标准字段名，值统一成字符串。"""
     for record in records:
         data = {}
         for key, value in record.data.items():
@@ -111,7 +97,6 @@ def normalize_records(records: list[Record]) -> list[Record]:
 
 
 def extract_file(name: str, source) -> list[Record]:
-    """按扩展名选抽取器；source 可以是路径，也可以是 bytes / BytesIO。"""
     suffix = Path(name).suffix.lower()
     extractor = EXTRACTORS.get(suffix)
     if extractor is None:
