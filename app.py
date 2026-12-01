@@ -88,9 +88,19 @@ st.set_page_config(
 
 load_dotenv(DOTENV)
 ui.inject_css()
-ui.header(APP_NAME, config.PRIMARY_KEY_FIELDS, SUBTITLE)
 
 with st.sidebar:
+    st.subheader("合并设置")
+    _options = list(config.FIELD_ALIASES) + ["自定义"]
+    _default = _options.index("姓名") if "姓名" in _options else 0
+    _choice = st.selectbox("主键字段", _options, index=_default)
+    if _choice == "自定义":
+        key_field = st.text_input("主键名", value="姓名").strip() or "姓名"
+    else:
+        key_field = _choice
+    st.caption("按这个字段把不同文件里的同一条记录合并成一个实体")
+    st.divider()
+
     st.subheader("模型配置")
     st.caption("留空则读取项目根目录 `.env` 中的配置")
 
@@ -128,6 +138,7 @@ with st.sidebar:
     st.divider()
     ui.about(DEVELOPER_EMAIL, APP_VERSION, COPYRIGHT)
 
+ui.header(APP_NAME, [key_field], SUBTITLE)
 ui.section("文件上传")
 
 with st.container(border=True):
@@ -156,7 +167,7 @@ if col_clear.button("清空结果", use_container_width=True):
         st.session_state.pop(key, None)
 
 
-def merge_uploaded(files, errors: list) -> dict:
+def merge_uploaded(files, errors: list, key_fields=None) -> dict:
     records = []
     progress = st.progress(0.0, text="正在解析文件……")
     for index, file in enumerate(files, start=1):
@@ -167,7 +178,7 @@ def merge_uploaded(files, errors: list) -> dict:
         progress.progress(index / len(files), text=f"已解析 {index}/{len(files)} 个文件")
     progress.empty()
 
-    store = build_store(records)
+    store = build_store(records, key_fields)
     return build_payload(records, store)
 
 
@@ -179,7 +190,7 @@ if run_clicked:
         st.stop()
     else:
         errors = []
-        payload = merge_uploaded(uploaded, errors)
+        payload = merge_uploaded(uploaded, errors, [key_field])
 
         report = ""
         try:

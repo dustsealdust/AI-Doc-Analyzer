@@ -60,12 +60,16 @@ class Entity:
 
 class EntityStore:
 
-    def __init__(self):
+    def __init__(self, key_fields=None):
+        self.key_fields = [
+            str(name).strip() for name in (key_fields or config.PRIMARY_KEY_FIELDS)
+            if str(name).strip()
+        ]
         self.entities: dict[str, Entity] = {}
         self.unmatched: list[Record] = []
 
     def resolve_key(self, record: Record):
-        for field_name in config.PRIMARY_KEY_FIELDS:
+        for field_name in self.key_fields:
             value = clean_value(record.data.get(field_name, ""))
             if value:
                 return field_name, value
@@ -104,8 +108,8 @@ def extract_file(name: str, source) -> list[Record]:
     return normalize_records(extractor(source, name))
 
 
-def build_store(records: list[Record]) -> EntityStore:
-    store = EntityStore()
+def build_store(records: list[Record], key_fields=None) -> EntityStore:
+    store = EntityStore(key_fields)
     for record in records:
         store.mount(record)
     return store

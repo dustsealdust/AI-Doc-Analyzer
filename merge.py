@@ -74,13 +74,21 @@ def write_excel(payload: dict, path: Path):
     wb.save(str(path))
 
 
+def parse_key_fields():
+    if "--key" in sys.argv:
+        index = sys.argv.index("--key") + 1
+        if index < len(sys.argv):
+            return [sys.argv[index]]
+    return None
+
+
 def main():
     for directory in (config.INPUT_DIR, config.OUTPUT_DIR, config.EXTRACTOR_DIR):
         directory.mkdir(parents=True, exist_ok=True)
     warn_if_empty()
 
     records = load_records()
-    store = build_store(records)
+    store = build_store(records, parse_key_fields())
     payload = build_payload(records, store)
     stats = payload["summary"]
 
