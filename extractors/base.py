@@ -74,8 +74,6 @@ def is_summary_row(data: dict) -> bool:
         if value and any(word in value for word in SUMMARY_WORDS):
             return True
     return False
-
-
 def rows_to_records(rows, *, name: str, location, skip_repeat_header: bool = False) -> list:
     rows = [[clean_value(cell) for cell in row] for row in rows if row]
     if len(rows) < 2:
