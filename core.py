@@ -1,16 +1,7 @@
 # -*- coding: utf-8 -*-
-"""合并核心：文件 → 记录 → 内存实体 → 可序列化结果。
+"""合并核心：文件 → 记录 → 传入内存实体 → 可序列化结果。
 
 CLI（merge.py）和 Web 界面（app.py）共用这一份逻辑，避免两边行为不一致。
-
-调用链（从上往下就是执行顺序）：
-    extract_file()        ① 按扩展名分派给 extractors/*.extract()
-    normalize_records()   ② 字段名归一（canonical）+ 值转字符串
-    build_store()         ③ 建仓库
-    EntityStore.mount()   ④ 按主键找实体，没有就新建（= malloc 一块结构体内存）
-    Entity.attach()       ⑤ 逐字段挂载，冲突只登记不覆盖
-    build_payload()       ⑥ 实体 → dict，界面 / CLI / 下载文件都吃这份
-    build_conflict_markdown()  ⑦ 生成人看的冲突清单
 """
 from pathlib import Path
 
@@ -26,14 +17,9 @@ EXTRACTORS = {
 }
 
 
-# ============================ ②③④⑤ 内存实体（C 的 struct + 指针填数据）
+# ---------------------------------------------------------------- 内存实体
 class Entity:
-    """一个实体 = 你要的那块「结构体内存」。字段随挂载持续增长。
-
-    相当于 C 里的：
-        struct Entity { char *name; char *phone; ... };
-        struct Entity *e = malloc(sizeof(struct Entity));
-    """
+    """一个实体 = 你要的那块「结构体内存」。字段随挂载持续增长。"""
 
     def __init__(self, key_field: str, key_value: str):
         self.key_field = key_field
@@ -43,13 +29,7 @@ class Entity:
         self.conflicts = {}               # 字段 -> [{value, source}, ...]
 
     def attach(self, record: Record):
-        """⑤ 挂载一条外部记录：新字段直接补上，老字段冲突则登记不覆盖。
-
-        三个分支就是全部规则：
-          字段不存在   → 补上（指针赋值）
-          值相同       → 什么都不做
-          值不同       → 保留原值，把新值连同来源记进 conflicts，等人裁决
-        """
+        """挂载一条外部记录：新字段直接补上，老字段冲突则登记不覆盖。"""
         source_label = f"{record.source} · {record.location}"
         self.sources.append(source_label)
         for field_name, value in record.data.items():
@@ -103,7 +83,6 @@ class EntityStore:
         return None, None
 
     def mount(self, record: Record):
-        """④ 一条记录进来：先定主键，再挂到对应实体上。"""
         key_field, key_value = self.resolve_key(record)
         if key_value is None:
             self.unmatched.append(record)   # 没有主键，先搁置，不丢数据
@@ -117,7 +96,7 @@ class EntityStore:
         entity.attach(record)
 
 
-# ============================ ① 抽取（文件 → 记录列表）
+# ---------------------------------------------------------------- 抽取
 def normalize_records(records: list[Record]) -> list[Record]:
     """把键名统一成标准字段名，值统一成字符串。"""
     for record in records:
@@ -132,10 +111,7 @@ def normalize_records(records: list[Record]) -> list[Record]:
 
 
 def extract_file(name: str, source) -> list[Record]:
-    """① 按扩展名选抽取器；source 可以是路径，也可以是 bytes / BytesIO。
-
-    加新格式只要在 EXTRACTORS 里加一行映射，其余流程不用动。
-    """
+    """按扩展名选抽取器；source 可以是路径，也可以是 bytes / BytesIO。"""
     suffix = Path(name).suffix.lower()
     extractor = EXTRACTORS.get(suffix)
     if extractor is None:
