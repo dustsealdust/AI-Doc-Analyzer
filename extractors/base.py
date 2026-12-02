@@ -14,7 +14,7 @@ class Record:
     location: str = ""
 
 
-def open_stream(source):
+def openstream(source):
     if isinstance(source, (bytes, bytearray)):
         return io.BytesIO(source)
     if isinstance(source, Path):
@@ -22,11 +22,11 @@ def open_stream(source):
     return source
 
 
-def guess_name(source, name: str | None = None) -> str:
+def guessname(source, name: str | None = None) -> str:
     return name or getattr(source, "name", None) or str(source)
 
 
-def clean_key(name) -> str:
+def cleankey(name) -> str:
     if name is None:
         return ""
     s = str(name).replace("\n", "").replace("\r", "").replace(" ", "")
@@ -34,7 +34,7 @@ def clean_key(name) -> str:
     return s
 
 
-def clean_value(value) -> str:
+def cleanvalue(value) -> str:
     if value is None:
         return ""
     if isinstance(value, float) and value.is_integer():
@@ -45,22 +45,22 @@ def clean_value(value) -> str:
 _ALIAS_LOOKUP = {}
 for _canon, _aliases in config.FIELD_ALIASES.items():
     for _a in _aliases:
-        _ALIAS_LOOKUP[clean_key(_a).lower()] = _canon
+        _ALIAS_LOOKUP[cleankey(_a).lower()] = _canon
 
 
 def canonical(name) -> str:
-    key = clean_key(name)
+    key = cleankey(name)
     return _ALIAS_LOOKUP.get(key.lower(), key)
 
 
 SUMMARY_WORDS = ("合计", "总计", "小计", "共计", "汇总", "总人数", "总数", "平均")
 
 
-def find_header_index(rows, scan_limit: int = 10) -> int:
+def zhaoBiaotou(rows, scan_limit: int = 10) -> int:
     for index, row in enumerate(rows[:scan_limit]):
         hits = 0
         for cell in row:
-            key = clean_key(cell)
+            key = cleankey(cell)
             if key and canonical(key) in config.FIELD_ALIASES:
                 hits += 1
         if hits >= 1:
@@ -68,20 +68,22 @@ def find_header_index(rows, scan_limit: int = 10) -> int:
     return 0
 
 
-def is_summary_row(data: dict) -> bool:
+def shiHuizong(data: dict) -> bool:
     for field_name in config.PRIMARY_KEY_FIELDS:
-        value = clean_value(data.get(field_name, "")).strip(":： ")
+        value = cleanvalue(data.get(field_name, "")).strip(":： ")
         if value and any(word in value for word in SUMMARY_WORDS):
             return True
     return False
-def rows_to_records(rows, *, name: str, location, skip_repeat_header: bool = False) -> list:
-    rows = [[clean_value(cell) for cell in row] for row in rows if row]
+
+
+def hangzhuanJilu(rows, *, name: str, location, skip_repeat_header: bool = False) -> list:
+    rows = [[cleanvalue(cell) for cell in row] for row in rows if row]
     if len(rows) < 2:
         return []
 
-    header_row = find_header_index(rows)
+    header_row = zhaoBiaotou(rows)
     header = [
-        clean_key(cell) if cell else f"列{i + 1}"
+        cleankey(cell) if cell else f"列{i + 1}"
         for i, cell in enumerate(rows[header_row])
     ]
     first_header_cell = rows[header_row][0] if rows[header_row] else ""
@@ -95,7 +97,7 @@ def rows_to_records(rows, *, name: str, location, skip_repeat_header: bool = Fal
             if skip_repeat_header and idx == 0 and header[idx] == header[0] and value == first_header_cell:
                 continue
             data[canonical(header[idx])] = value
-        if not data or is_summary_row(data):
+        if not data or shiHuizong(data):
             continue
         where = location(row_no) if callable(location) else f"{location} 第{row_no}行"
         records.append(Record(data=data, source=name, location=where))

@@ -8,10 +8,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import config
 from core import (
     EXTRACTORS,
-    build_conflict_markdown,
-    build_payload,
-    build_store,
-    extract_file,
+    chongtuBaogao,
+    daoChu,
+    jianCangku,
+    chouWenjian,
 )
 
 for _stream in (sys.stdout, sys.stderr):
@@ -21,14 +21,14 @@ for _stream in (sys.stdout, sys.stderr):
         pass
 
 
-def warn_if_empty():
+def tishiKong():
     if any(config.INPUT_DIR.glob("*")):
         return
     print("⚠ input/ 是空的，请把 .xlsx / .docx / .pdf 放进去再运行。")
     print()
 
 
-def load_records() -> list:
+def duWenjian() -> list:
     records = []
     files = sorted(p for p in config.INPUT_DIR.iterdir()
                    if p.is_file() and p.suffix.lower() in EXTRACTORS)
@@ -36,17 +36,17 @@ def load_records() -> list:
         return records
     for path in files:
         print(f"📄 抽取 {path.name} ……", end=" ")
-        got = extract_file(path.name, path)
+        got = chouWenjian(path.name, path)
         print(f"{len(got)} 条")
         records.extend(got)
     return records
 
 
-def write_json(payload: dict, path: Path):
+def xieJson(payload: dict, path: Path):
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
-def write_excel(payload: dict, path: Path):
+def xieExcel(payload: dict, path: Path):
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = "合并结果"
@@ -74,7 +74,7 @@ def write_excel(payload: dict, path: Path):
     wb.save(str(path))
 
 
-def parse_key_fields():
+def quZhujian():
     if "--key" in sys.argv:
         index = sys.argv.index("--key") + 1
         if index < len(sys.argv):
@@ -85,17 +85,17 @@ def parse_key_fields():
 def main():
     for directory in (config.INPUT_DIR, config.OUTPUT_DIR, config.EXTRACTOR_DIR):
         directory.mkdir(parents=True, exist_ok=True)
-    warn_if_empty()
+    tishiKong()
 
-    records = load_records()
-    store = build_store(records, parse_key_fields())
-    payload = build_payload(records, store)
+    records = duWenjian()
+    store = jianCangku(records, quZhujian())
+    payload = daoChu(records, store)
     stats = payload["summary"]
 
-    write_json(payload, config.OUTPUT_DIR / "merged.json")
-    write_excel(payload, config.OUTPUT_DIR / "merged.xlsx")
+    xieJson(payload, config.OUTPUT_DIR / "merged.json")
+    xieExcel(payload, config.OUTPUT_DIR / "merged.xlsx")
     (config.OUTPUT_DIR / "conflicts.md").write_text(
-        build_conflict_markdown(payload), encoding="utf-8"
+        chongtuBaogao(payload), encoding="utf-8"
     )
 
     print()

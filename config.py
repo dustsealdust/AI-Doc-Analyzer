@@ -20,7 +20,7 @@ FIELD_ALIASES = {
 ENABLE_OCR = False
 
 
-def find_cjk_font():
+def zhaoZiti():
     candidates = [
         r"C:\Windows\Fonts\msyh.ttc",
         r"C:\Windows\Fonts\simhei.ttf",

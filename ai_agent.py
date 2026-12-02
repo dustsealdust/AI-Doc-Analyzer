@@ -5,7 +5,7 @@ from pathlib import Path
 from openai import OpenAI
 
 
-def load_dotenv(path: Path) -> None:
+def duEnv(path: Path) -> None:
     if not path.exists():
         return
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -17,7 +17,7 @@ def load_dotenv(path: Path) -> None:
 
 
 def main():
-    load_dotenv(Path(__file__).resolve().parent / ".env")
+    duEnv(Path(__file__).resolve().parent / ".env")
 
     api_key = os.getenv("OPENAI_API_KEY")
     base_url = os.getenv("OPENAI_BASE_URL", "https://api.deepseek.com/v1")

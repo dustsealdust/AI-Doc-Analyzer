@@ -8,7 +8,7 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import config
 import ui
-from core import build_conflict_markdown, build_payload, build_store, extract_file
+from core import chongtuBaogao, daoChu, jianCangku, chouWenjian
 
 BASE_DIR = Path(__file__).resolve().parent
 DOTENV = BASE_DIR / ".env"
@@ -31,7 +31,7 @@ SYSTEM_PROMPT = """
 """
 
 
-def load_dotenv(path: Path) -> None:
+def duEnv(path: Path) -> None:
     if not path.exists():
         return
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -86,8 +86,8 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-load_dotenv(DOTENV)
-ui.inject_css()
+duEnv(DOTENV)
+ui.injectcss()
 
 with st.sidebar:
     st.subheader("合并设置")
@@ -172,14 +172,14 @@ def merge_uploaded(files, errors: list, key_fields=None) -> dict:
     progress = st.progress(0.0, text="正在解析文件……")
     for index, file in enumerate(files, start=1):
         try:
-            records.extend(extract_file(file.name, file.getvalue()))
+            records.extend(chouWenjian(file.name, file.getvalue()))
         except Exception as exc:
             errors.append(f"{file.name}：{exc}")
         progress.progress(index / len(files), text=f"已解析 {index}/{len(files)} 个文件")
     progress.empty()
 
-    store = build_store(records, key_fields)
-    return build_payload(records, store)
+    store = jianCangku(records, key_fields)
+    return daoChu(records, store)
 
 
 if run_clicked:
@@ -231,7 +231,7 @@ if payload:
         )
 
     with tab_conflict:
-        conflict_md = build_conflict_markdown(payload)
+        conflict_md = chongtuBaogao(payload)
         st.markdown(conflict_md)
         st.download_button(
             "下载冲突报告",

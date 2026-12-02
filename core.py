@@ -2,7 +2,7 @@ from pathlib import Path
 
 import config
 from extractors import excel_extractor, pdf_extractor, word_extractor
-from extractors.base import Record, canonical, clean_value
+from extractors.base import Record, canonical, cleanvalue
 
 EXTRACTORS = {
     ".xlsx": excel_extractor.extract,
@@ -21,31 +21,31 @@ class Entity:
         self.sources = []
         self.conflicts = {}
 
-    def attach(self, record: Record):
-        source_label = f"{record.source} · {record.location}"
-        self.sources.append(source_label)
-        for field_name, value in record.data.items():
-            if field_name == self.key_field:
+    def guashang(self, record: Record):
+        src = f"{record.source} · {record.location}"
+        self.sources.append(src)  
+        for f, v in record.data.items():
+            if f == self.key_field:
                 continue
-            value = clean_value(value)
-            if not value:
-                continue
-
-            if field_name not in self.data:
-                self.data[field_name] = value
+            v = cleanvalue(v)
+            if not v:
                 continue
 
-            if self.data[field_name] == value:
+            if f not in self.data:
+                self.data[f] = v
+                continue
+
+            if self.data[f] == v:
                 continue
 
             bucket = self.conflicts.setdefault(
-                field_name,
-                [{"value": self.data[field_name], "source": self.sources[0]}],
+                f,
+                [{"value": self.data[f], "source": self.sources[0]}],
             )
-            if not any(item["value"] == value for item in bucket):
-                bucket.append({"value": value, "source": source_label})
+            if not any(i["value"] == v for i in bucket):
+                bucket.append({"value": v, "source": src})
 
-    def to_dict(self):
+    def zhuanDict(self):
         return {
             **self.data,
             "_meta": {
@@ -59,7 +59,6 @@ class Entity:
 
 
 class EntityStore:
-
     def __init__(self, key_fields=None):
         self.key_fields = [
             str(name).strip() for name in (key_fields or config.PRIMARY_KEY_FIELDS)
@@ -67,55 +66,50 @@ class EntityStore:
         ]
         self.entities: dict[str, Entity] = {}
         self.unmatched: list[Record] = []
-
-    def resolve_key(self, record: Record):
+    def zhaoZhujian(self, record: Record):
         for field_name in self.key_fields:
-            value = clean_value(record.data.get(field_name, ""))
+            value = cleanvalue(record.data.get(field_name, ""))
             if value:
                 return field_name, value
         return None, None
-
-    def mount(self, record: Record):
-        key_field, key_value = self.resolve_key(record)
+    def guazai(self, record: Record):
+        key_field, key_value = self.zhaoZhujian(record)
         if key_value is None:
             self.unmatched.append(record)
             return
-
         entity = self.entities.get(key_value)
         if entity is None:
             entity = Entity(key_field, key_value)
             self.entities[key_value] = entity
-        entity.attach(record)
-
-
-def normalize_records(records: list[Record]) -> list[Record]:
+        entity.guashang(record)
+def guiyiJilu(records: list[Record]) -> list[Record]:
     for record in records:
         data = {}
         for key, value in record.data.items():
             canon = canonical(key)
-            value = clean_value(value)
+            value = cleanvalue(value)
             if value:
                 data[canon] = value
         record.data = data
     return records
 
 
-def extract_file(name: str, source) -> list[Record]:
+def chouWenjian(name: str, source) -> list[Record]:
     suffix = Path(name).suffix.lower()
     extractor = EXTRACTORS.get(suffix)
     if extractor is None:
         raise ValueError(f"不支持的文件类型：{name}（支持 xlsx / xlsm / docx / pdf）")
-    return normalize_records(extractor(source, name))
+    return guiyiJilu(extractor(source, name))
 
 
-def build_store(records: list[Record], key_fields=None) -> EntityStore:
+def jianCangku(records: list[Record], key_fields=None) -> EntityStore:
     store = EntityStore(key_fields)
     for record in records:
-        store.mount(record)
+        store.guazai(record)
     return store
 
 
-def compute_stats(records: list[Record], store: EntityStore) -> dict:
+def suanTongji(records: list[Record], store: EntityStore) -> dict:
     return {
         "files": len({r.source for r in records}),
         "records": len(records),
@@ -125,10 +119,10 @@ def compute_stats(records: list[Record], store: EntityStore) -> dict:
     }
 
 
-def build_payload(records: list[Record], store: EntityStore) -> dict:
+def daoChu(records: list[Record], store: EntityStore) -> dict:
     return {
-        "summary": compute_stats(records, store),
-        "entities": {k: e.to_dict() for k, e in store.entities.items()},
+        "summary": suanTongji(records, store),
+        "entities": {k: e.zhuanDict() for k, e in store.entities.items()},
         "unmatched_records": [
             {"source": r.source, "location": r.location, "data": r.data}
             for r in store.unmatched
@@ -136,7 +130,7 @@ def build_payload(records: list[Record], store: EntityStore) -> dict:
     }
 
 
-def build_conflict_markdown(payload: dict) -> str:
+def chongtuBaogao(payload: dict) -> str:
     stats = payload["summary"]
     lines = ["# 合并冲突报告", ""]
     lines.append(f"- 输入文件：{stats['files']} 个")

@@ -40,7 +40,7 @@ CSS = """
 """
 
 
-def inject_css() -> None:
+def injectcss() -> None:
     st.markdown(f"<style>{CSS}</style>", unsafe_allow_html=True)
 
 

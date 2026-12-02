@@ -5,7 +5,7 @@ import sys
 import time
 
 
-def client_connections(port: int) -> int:
+def lianjieShu(port: int) -> int:
     try:
         out = subprocess.run(
             ["netstat", "-ano"], capture_output=True, text=True,
@@ -27,7 +27,7 @@ def client_connections(port: int) -> int:
     return count
 
 
-def process_alive(pid: int) -> bool:
+def jinchengHuo(pid: int) -> bool:
     if not pid:
         return True
     try:
@@ -51,10 +51,10 @@ def main() -> int:
     started_at = time.time()
 
     while True:
-        if not process_alive(target):
+        if not jinchengHuo(target):
             return 0
 
-        count = client_connections(port)
+        count = lianjieShu(port)
 
         if count > 0:
             seen_client = True
